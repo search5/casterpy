@@ -1,9 +1,9 @@
 import os
 import re
 import requests
-from pathlib import Path
+import appdirs
 
-DOWNLOAD_DIR = str(Path.home() / ".casterpy" / "downloads")
+DOWNLOAD_DIR = os.path.join(appdirs.user_data_dir("casterpy", "casterpy"), "downloads")
 
 
 class DownloadError(Exception):

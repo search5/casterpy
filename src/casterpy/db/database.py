@@ -1,7 +1,9 @@
 import sqlite3
 from pathlib import Path
+import appdirs
 
-DEFAULT_DB_PATH = str(Path.home() / ".casterpy" / "casterpy.db")
+_data_dir = appdirs.user_data_dir("casterpy", "casterpy")
+DEFAULT_DB_PATH = str(Path(_data_dir) / "casterpy.db")
 
 
 def get_connection(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:

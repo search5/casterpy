@@ -42,7 +42,7 @@ function showSplash() {
 
 async function onApiReady() {
   // 1회 호출로 구독 목록 + 전체 에피소드를 가져와 캐싱
-  const data = await api.getHomeData();
+  const data = await api.getAppState();
   cachedSubs = data.subscriptions;
   cachedEpisodes = data.episodes;
   cachedSubs.forEach(storePodcast);
@@ -129,7 +129,7 @@ function toggleLibrary() {
 // --- Sidebar ---
 
 async function refreshCache() {
-  const data = await api.getHomeData();
+  const data = await api.getAppState();
   cachedSubs = data.subscriptions;
   cachedEpisodes = data.episodes;
   cachedSubs.forEach(storePodcast);
@@ -336,9 +336,12 @@ async function loadLatestEpisodes() {
 async function loadPodcastDetail(podcast) {
   const main = document.getElementById("main-content");
   main.innerHTML = renderSpinner();
-  storePodcast(podcast);
 
-  const episodes = await api.getEpisodes(podcast.id);
+  const detail = await api.getPodcastDetail(podcast.id);
+  if (!detail.podcast) return;
+  podcast = detail.podcast;
+  storePodcast(podcast);
+  const episodes = detail.episodes;
   episodes.forEach((ep) => {
     ep._podcastTitle = podcast.title;
     ep._artworkUrl = podcast.artwork_url;

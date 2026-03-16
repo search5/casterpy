@@ -7,6 +7,7 @@ dependencies = [
     "feedparser",
     "requests",
     "cx_freeze",
+    "appdirs>=1.4.4",
 ]
 
 [project.scripts]
@@ -31,7 +32,7 @@ executables = [
 applications_shortcut = true
 
 [tool.cxfreeze.build_exe]
-packages = ["webview", "feedparser", "requests", "sqlite3", "sgmllib"]
+packages = ["webview", "feedparser", "requests", "sqlite3", "sgmllib", "appdirs"]
 include_files = ["src/casterpy/frontend/", "assets/"]
 
 [build-system]

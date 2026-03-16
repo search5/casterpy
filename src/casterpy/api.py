@@ -47,10 +47,20 @@ class Api:
     def get_episodes(self, podcast_id: int) -> list[dict]:
         return get_episodes_by_podcast(self.db_path, podcast_id)
 
-    def get_home_data(self) -> dict:
+    def get_app_state(self) -> dict:
         return {
             "subscriptions": get_all_podcasts(self.db_path),
             "episodes": get_all_episodes_with_podcast(self.db_path),
+        }
+
+    def get_podcast_detail(self, podcast_id: int) -> dict:
+        podcast = get_podcast(self.db_path, podcast_id)
+        if not podcast:
+            return {}
+        return {
+            "podcast": podcast,
+            "episodes": get_episodes_by_podcast(self.db_path, podcast_id),
+            "settings": db_get_podcast_settings(self.db_path, podcast_id),
         }
 
     def refresh_feed(self, podcast_id: int) -> list[dict]:
