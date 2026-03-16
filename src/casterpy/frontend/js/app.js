@@ -2,6 +2,8 @@ let currentView = "home";
 let currentPodcast = null;
 let libraryCollapsed = false;
 let contextMenuTarget = null;
+let cachedSubs = [];
+let cachedEpisodes = [];
 
 // Global stores — episode/podcast data keyed by ID, no JSON in onclick
 const epStore = {};
@@ -38,8 +40,18 @@ function showSplash() {
     </div>`;
 }
 
-function onApiReady() {
-  loadSubscriptions();
+async function onApiReady() {
+  // 1회 호출로 구독 목록 + 전체 에피소드를 가져와 캐싱
+  const data = await api.getHomeData();
+  cachedSubs = data.subscriptions;
+  cachedEpisodes = data.episodes;
+  cachedSubs.forEach(storePodcast);
+  cachedEpisodes.forEach((ep) => {
+    ep._podcastTitle = ep.podcast_title;
+    ep._artworkUrl = ep.podcast_artwork;
+    storeEpisode(ep);
+  });
+  renderSidebarPodcasts(cachedSubs);
   navigateTo("home");
 }
 
@@ -116,10 +128,17 @@ function toggleLibrary() {
 
 // --- Sidebar ---
 
-async function loadSubscriptions() {
-  const subs = await api.getSubscriptions();
-  subs.forEach(storePodcast);
-  renderSidebarPodcasts(subs);
+async function refreshCache() {
+  const data = await api.getHomeData();
+  cachedSubs = data.subscriptions;
+  cachedEpisodes = data.episodes;
+  cachedSubs.forEach(storePodcast);
+  cachedEpisodes.forEach((ep) => {
+    ep._podcastTitle = ep.podcast_title;
+    ep._artworkUrl = ep.podcast_artwork;
+    storeEpisode(ep);
+  });
+  renderSidebarPodcasts(cachedSubs);
 }
 
 function renderSidebarPodcasts(subs) {
@@ -188,24 +207,12 @@ function copyFeedLink() {
 
 async function loadHome() {
   const main = document.getElementById("main-content");
-  const subs = await api.getSubscriptions();
-  if (!subs.length) {
+  if (!cachedEpisodes.length && !cachedSubs.length) {
     main.innerHTML = '<div class="flex items-center justify-center h-full text-zinc-400"><p>구독 중인 팟캐스트가 없습니다.<br>+ 버튼으로 RSS 피드를 추가하세요.</p></div>';
     return;
   }
 
-  let allEpisodes = [];
-  for (const p of subs) {
-    storePodcast(p);
-    const eps = await api.getEpisodes(p.id);
-    eps.forEach((ep) => {
-      ep._podcastTitle = p.title;
-      ep._artworkUrl = p.artwork_url;
-      storeEpisode(ep);
-    });
-    allEpisodes = allEpisodes.concat(eps);
-  }
-  allEpisodes.sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+  const allEpisodes = cachedEpisodes;
 
   // 재생 대기 목록: 채널별 최신 미재생 에피소드 1개씩
   const seenPodcasts = new Set();
@@ -311,21 +318,7 @@ function renderRecentRow(ep) {
 
 async function loadLatestEpisodes() {
   const main = document.getElementById("main-content");
-  main.innerHTML = renderSpinner();
-
-  const subs = await api.getSubscriptions();
-  let allEpisodes = [];
-  for (const p of subs) {
-    storePodcast(p);
-    const eps = await api.getEpisodes(p.id);
-    eps.forEach((ep) => {
-      ep._podcastTitle = p.title;
-      ep._artworkUrl = p.artwork_url;
-      storeEpisode(ep);
-    });
-    allEpisodes = allEpisodes.concat(eps);
-  }
-  allEpisodes.sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+  const allEpisodes = cachedEpisodes;
 
   main.innerHTML = `
     <div class="p-6">
@@ -484,14 +477,14 @@ async function downloadEp(episodeId) {
 async function refreshPodcast(podcastId) {
   await api.refreshFeed(podcastId);
   if (currentPodcast && currentPodcast.id === podcastId) loadPodcastDetail(currentPodcast);
-  loadSubscriptions();
+  refreshCache();
 }
 
 async function unsubscribePodcast(podcastId) {
   hideContextMenu();
   await api.unsubscribe(podcastId);
   currentPodcast = null;
-  await loadSubscriptions();
+  await refreshCache();
   navigateTo("home");
 }
 
@@ -518,7 +511,7 @@ async function subscribeFromInput() {
   try {
     const podcast = await api.subscribe(url);
     storePodcast(podcast);
-    await loadSubscriptions();
+    await refreshCache();
     if (podcast) navigateTo("podcast", podcast);
   } catch (e) {
     const err = document.getElementById("subscribe-error");

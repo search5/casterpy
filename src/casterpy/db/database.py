@@ -115,6 +115,17 @@ def insert_episode(db_path: str, podcast_id: int, title: str, description: str,
     return episode_id
 
 
+def get_all_episodes_with_podcast(db_path: str) -> list[dict]:
+    conn = get_connection(db_path)
+    rows = conn.execute(
+        "SELECT e.*, p.title AS podcast_title, p.artwork_url AS podcast_artwork "
+        "FROM episodes e JOIN podcasts p ON e.podcast_id = p.id "
+        "ORDER BY e.published_at DESC"
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
 def get_episodes_by_podcast(db_path: str, podcast_id: int) -> list[dict]:
     conn = get_connection(db_path)
     rows = conn.execute(

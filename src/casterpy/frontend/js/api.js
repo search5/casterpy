@@ -31,6 +31,11 @@ const api = {
     return pyApi.get_episodes(podcastId);
   },
 
+  async getHomeData() {
+    const pyApi = await waitForApi();
+    return pyApi.get_home_data();
+  },
+
   async refreshFeed(podcastId) {
     const pyApi = await waitForApi();
     return pyApi.refresh_feed(podcastId);

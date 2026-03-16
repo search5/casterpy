@@ -1,6 +1,7 @@
 from casterpy.db.database import (
     init_db, get_all_podcasts, insert_podcast, delete_podcast,
-    get_episodes_by_podcast, insert_episode, get_episode,
+    get_episodes_by_podcast, get_all_episodes_with_podcast,
+    insert_episode, get_episode,
     update_episode_position, update_episode_local_path,
     get_downloaded_episodes, update_podcast_timestamp,
     get_podcast, episode_exists,
@@ -45,6 +46,12 @@ class Api:
 
     def get_episodes(self, podcast_id: int) -> list[dict]:
         return get_episodes_by_podcast(self.db_path, podcast_id)
+
+    def get_home_data(self) -> dict:
+        return {
+            "subscriptions": get_all_podcasts(self.db_path),
+            "episodes": get_all_episodes_with_podcast(self.db_path),
+        }
 
     def refresh_feed(self, podcast_id: int) -> list[dict]:
         podcast = get_podcast(self.db_path, podcast_id)
