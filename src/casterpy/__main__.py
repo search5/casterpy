@@ -6,6 +6,13 @@ from casterpy.api import Api
 
 def main():
     api = Api()
+
+    # D-Bus 서비스 시작 (Linux만 — macOS/Windows에서는 조용히 무시)
+    try:
+        from casterpy.dbus_service import start_dbus_service
+        start_dbus_service(api)
+    except ImportError:
+        pass
     if getattr(sys, "frozen", False):
         # cx_Freeze: executable dir contains frontend/
         frontend_dir = Path(sys.executable).parent / "frontend"
