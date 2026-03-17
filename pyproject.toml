@@ -8,6 +8,7 @@ dependencies = [
     "requests",
     "cx_freeze",
     "appdirs>=1.4.4",
+    "pydbus>=0.6.0; sys_platform == 'linux'",
 ]
 
 [project.scripts]
