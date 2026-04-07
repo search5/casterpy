@@ -14,6 +14,11 @@ import json
 import threading
 import sys
 
+try:
+    from pydbus.generic import signal as _dbus_signal
+except ImportError:
+    _dbus_signal = None
+
 DBUS_NAME = "kr.andrew.daggun.casterpy"
 DBUS_PATH = "/kr/andrew/daggun/casterpy"
 
@@ -364,7 +369,7 @@ class CasterpyDBusService:
 
     # --- 시그널 (pydbus가 자동 연결) ---
 
-    PlaybackChanged = None  # pydbus signal placeholder
+    PlaybackChanged = _dbus_signal() if _dbus_signal else None
 
     # --- 앱 내부에서 상태 업데이트 ---
 
@@ -395,14 +400,15 @@ def start_dbus_service(api):
         global _service_instance, _main_loop
         try:
             from pydbus import SessionBus
-            from pydbus.generic import signal
             from gi.repository import GLib
+
+            ctx = GLib.MainContext.new()
+            ctx.push_thread_default()
 
             bus = SessionBus()
             _service_instance = CasterpyDBusService(api)
-            _service_instance.PlaybackChanged = signal()
             bus.publish(DBUS_NAME, (DBUS_PATH, _service_instance))
-            _main_loop = GLib.MainLoop()
+            _main_loop = GLib.MainLoop.new(ctx, False)
             _main_loop.run()
         except Exception as e:
             print(f"[casterpy] D-Bus service unavailable: {e}", file=sys.stderr)

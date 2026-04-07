@@ -17,19 +17,30 @@ function storePodcast(p) {
   podStore[p.id] = p;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function bootstrap() {
   initTheme();
   player.init();
   setupEventListeners();
   showSplash();
 
-  // Wait for pywebview bridge, then load data
   if (window.pywebview && window.pywebview.api) {
     onApiReady();
   } else {
     window.addEventListener("pywebviewready", onApiReady);
+    const poll = setInterval(() => {
+      if (window.pywebview && window.pywebview.api) {
+        clearInterval(poll);
+        onApiReady();
+      }
+    }, 50);
   }
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootstrap);
+} else {
+  bootstrap();
+}
 
 function showSplash() {
   const main = document.getElementById("main-content");
@@ -40,7 +51,10 @@ function showSplash() {
     </div>`;
 }
 
+let _apiReady = false;
 async function onApiReady() {
+  if (_apiReady) return;
+  _apiReady = true;
   // 1회 호출로 구독 목록 + 전체 에피소드를 가져와 캐싱
   const data = await api.getAppState();
   cachedSubs = data.subscriptions;
@@ -567,8 +581,12 @@ function closeSettingsModal() {
 
 // --- Theme ---
 
+function _storage() {
+  try { return localStorage; } catch { return null; }
+}
+
 function initTheme() {
-  const saved = localStorage.getItem("theme");
+  const saved = _storage()?.getItem("theme") ?? null;
   if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
     document.documentElement.classList.add("dark");
   } else {
@@ -579,7 +597,7 @@ function initTheme() {
 
 function toggleTheme() {
   const isDark = document.documentElement.classList.toggle("dark");
-  localStorage.setItem("theme", isDark ? "dark" : "light");
+  _storage()?.setItem("theme", isDark ? "dark" : "light");
   updateThemeUI();
 }
 
